@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.11](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.10...v0.2.11) (2026-12-02)
+
+
+### Opgelost
+
+* Internet.nl v1.12.0 (post-quantum sleuteluitwisseling, DANE op web, API v2.8.0) ([#343](https://github.com/developer-overheid-nl/skills-internet/issues/343)) ([bac433d](https://github.com/developer-overheid-nl/skills-internet/commit/bac433d4b1e764257b34a19b091b126a4e69bbca))
+
 ## [0.2.10](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.9...v0.2.10) (2026-10-07)
 
 
