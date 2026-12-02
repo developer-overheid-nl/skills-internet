@@ -392,9 +392,21 @@ De v1.11.0 release (NCSC TLS-richtlijnen 2025-05) wijzigt enkele TLS-velden in d
 
 Een client die `clientreneg` als boolean parseert, breekt op v2.7.0. Pas de parser aan op string-enum.
 
+## TLS-velddetails sinds v1.12.0 (API v2.8.0)
+
+De v1.12.0 release voegt een test voor post-quantum hybride sleuteluitwisseling toe (web en mail). De test telt niet mee in de score.
+
+| Veld | Wijziging |
+|------|-----------|
+| `pq_kex_support` | Nieuw veld in TLS-details. Statussen: `supported` (good), `not_supported` (notice), `na_no_tls_1_3` (not_tested), `unknown` (not_tested) |
+| `pq_kex_supported_groups` | Nieuw veld in TLS-details: lijst met ondersteunde hybride ML-KEM groepen |
+
+Verder telt een ongeldig DANE-record op een webserver (`web_tls_dane_valid`) sinds v1.12.0 als fout. Ontbrekend DANE op web (`web_tls_dane_exist`) blijft informatief.
+
 ## Bronnen
 
 - [Internet.nl-API-docs](https://github.com/internetstandards/Internet.nl-API-docs) - Officieel API-documentatie
 - [Internet.nl](https://github.com/internetstandards/Internet.nl) - Testsuite broncode
 - [internet.nl](https://internet.nl) - Website en API-registratie
 - [Internet.nl v1.11.0 release notes](https://github.com/internetstandards/Internet.nl/releases/tag/v1.11.0)
+- [Internet.nl v1.12.0 release notes](https://github.com/internetstandards/Internet.nl/releases/tag/v1.12.0)

@@ -46,6 +46,13 @@ Met de NCSC TLS-richtlijnen van mei 2025 (geïmplementeerd in Internet.nl v1.11.
 - **Extended Master Secret** (RFC 7627) is een aparte test geworden voor TLS 1.2; ontbreken telt als fout. Voor TLS 1.3 niet van toepassing.
 - **OCSP stapling** wordt niet langer als fout gerekend wanneer het certificaat zelf geen OCSP-endpoint bevat (`AIA` zonder OCSP URI). In dat geval is stapling technisch onmogelijk en wordt het als niet-getest gemeld.
 
+### Post-quantum sleuteluitwisseling en DANE op web (v1.12.0)
+
+Internet.nl v1.12.0 voegt twee wijzigingen toe:
+
+- **Post-quantum hybride sleuteluitwisseling**: een nieuwe test controleert of de server ML-KEM hybride groepen uit de NCSC TLS-richtlijnen 2025 ondersteunt. Dit vereist TLS 1.3. De test is informatief en telt niet mee in de score.
+- **DANE op web**: een ongeldig TLSA-record op de webserver telt nu als fout. Geen DANE op web blijft alleen informatief.
+
 Bronnen:
 - [NCSC - TLS Security Guidelines](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS)
 - [Forum Standaardisatie - TLS](https://www.forumstandaardisatie.nl/open-standaarden/tls)
