@@ -88,7 +88,9 @@ dig example.nl +trace +dnssec | grep -E '(RRSIG|DS|DNSKEY)'
 server. Internet.nl vereist TLS 1.2 of 1.3 met sterke cipher suites.
 
 **Waarom verplicht:** Beschermt vertrouwelijkheid en integriteit van communicatie.
-Zie ook de [NCSC TLS Security Guidelines (2025-05)](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS).
+Zie ook de [NCSC TLS Security Guidelines (2026-12)](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS).
+Alleen TLS 1.2 (zonder TLS 1.3) is daarin "uit te faseren"; TLS 1.2 naast TLS 1.3 is nog voldoende.
+Internet.nl volgt nieuwe NCSC-richtlijnen pas na een eigen release, dus de test kan achterlopen op de richtlijn.
 
 **Wat test internet.nl:**
 - HTTPS bereikbaar en redirect van HTTP naar HTTPS
