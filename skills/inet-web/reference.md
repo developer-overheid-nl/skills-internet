@@ -5,30 +5,50 @@ server-specifieke configuraties en bronverwijzingen.
 
 ## TLS protocol-details
 
-### Aanbevolen cipher suites (NCSC)
+### Aanbevolen cipher suites (NCSC 2026-12)
 
-Het NCSC adviseert de volgende cipher suites voor TLS 1.2:
+Volgens bijlage B van de NCSC TLS-richtlijnen 2026-12. TLS 1.2 cipher suites scoren
+hoogstens "voldoende", omdat quantumveilige sleuteluitwisseling alleen voor TLS 1.3
+gestandaardiseerd is.
 
-**Goed (voorkeur):**
-- TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+**TLS 1.3, goed:**
+- TLS_AES_256_GCM_SHA384
+- TLS_CHACHA20_POLY1305_SHA256
+
+**TLS 1.3, voldoende:**
+- TLS_AES_128_GCM_SHA256
+- TLS_AES_128_CCM_SHA256
+
+**TLS 1.2, voldoende:**
 - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
-- TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
 - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
 - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
 - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+- TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+- TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+- TLS_ECDHE_ECDSA_WITH_AES_256_CCM
+- TLS_ECDHE_ECDSA_WITH_AES_128_CCM
 
-**Voldoende:**
-- TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256
-- TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
+**TLS 1.2, uit te faseren:** onder meer alle TLS_DHE_RSA_* suites en de ECDHE-suites
+met CBC, ARIA of CAMELLIA (bijvoorbeeld TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256).
 
-**Niet toegestaan:**
+**Onvoldoende:**
 - Alles met RC4, 3DES, NULL, EXPORT, DES, MD5
 - TLS_RSA_* cipher suites (geen forward secrecy)
 
-Voor TLS 1.3 zijn alleen deze cipher suites beschikbaar (allemaal goed):
-- TLS_AES_128_GCM_SHA256
-- TLS_AES_256_GCM_SHA384
-- TLS_CHACHA20_POLY1305_SHA256
+### Belangrijkste wijzigingen in NCSC 2026-12
+
+Ten opzichte van de richtlijnen 2025-05 (bijlage A van de publicatie):
+
+- **Alleen TLS 1.2** (zonder TLS 1.3) is nu "uit te faseren" in plaats van "voldoende". TLS 1.2 naast TLS 1.3 blijft voldoende.
+- **Post-quantum**: X25519MLKEM768, SecP256r1MLKEM768 en SecP384r1MLKEM1024 hebben een eigen sectie. Tabellen geven aan of een algoritme quantumveilig is.
+- **secp224r1** is "onvoldoende" geworden voor ECDSA en ECDHE.
+- **Onvoldoende**: Heartbeat-extensie, Truncated HMAC, ontbreken van Extended Main Secret in TLS 1.2, en ontbreken van Encrypt-Then-MAC bij niet-AEAD algoritmen.
+- **Aanbevolen**: certificate compression en GREASE. Nieuwe secties over Encrypted Client Hello, DANE en mTLS.
+- **Applicatieprofielen** (hoofdstuk 5) voor publieke webservers, interne webservers en SMTP-mailservers.
+
+Internet.nl implementeert nieuwe NCSC-richtlijnen in een eigen release. Tot die er is,
+test Internet.nl nog volgens 2025-05 (zie hieronder).
 
 ### Certificaatvereisten
 
