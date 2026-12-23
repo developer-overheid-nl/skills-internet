@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.13](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.12...v0.2.13) (2026-12-23)
+
+
+### Opgelost
+
+* DMARC- en SPF-voorbeelden volgens de internet.nl-test en RFC 9989 ([#362](https://github.com/developer-overheid-nl/skills-internet/issues/362)) ([b42cd03](https://github.com/developer-overheid-nl/skills-internet/commit/b42cd03d870393f0f1de12d063de48bb0b3cc1af))
+
 ## [0.2.12](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.11...v0.2.12) (2026-12-23)
 
 
