@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.12](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.11...v0.2.12) (2026-12-23)
+
+
+### Opgelost
+
+* Postfix-voorbeelden volgens het SMTP-profiel van NCSC 2026-12 ([#358](https://github.com/developer-overheid-nl/skills-internet/issues/358)) ([9abeae9](https://github.com/developer-overheid-nl/skills-internet/commit/9abeae948cfd8fd4e0f4a0127a5351c9ea2a6b80))
+* redirect eerst naar HTTPS op dezelfde host in Nginx- en Apache-voorbeeld ([#360](https://github.com/developer-overheid-nl/skills-internet/issues/360)) ([56a7a8f](https://github.com/developer-overheid-nl/skills-internet/commit/56a7a8f1e63835f4da55ebec6e870c8bfc2b3937))
+* TLS-adviezen volgens NCSC TLS-richtlijnen 2026-12 ([#349](https://github.com/developer-overheid-nl/skills-internet/issues/349)) ([6cc5c1e](https://github.com/developer-overheid-nl/skills-internet/commit/6cc5c1e7f80eaa4260914d0e9f8ff3d7efd2d3de))
+
 ## [0.2.11](https://github.com/developer-overheid-nl/skills-internet/compare/v0.2.10...v0.2.11) (2026-12-02)
 
 
