@@ -155,15 +155,19 @@ server {
     ssl_certificate /etc/letsencrypt/live/example.nl/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.nl/privkey.pem;
 
-    # TLS configuratie (NCSC-conform)
+    # TLS configuratie (NCSC 2026-12, profiel publieke webservers)
     ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
     ssl_prefer_server_ciphers off;
+    # X25519MLKEM768 vereist OpenSSL 3.5+; laat die groep weg bij een oudere versie
+    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
+    ssl_conf_command SignatureAlgorithms ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA512;
 
     # OCSP Stapling
-    ssl_stapling on;
-    ssl_stapling_verify on;
-    ssl_trusted_certificate /etc/letsencrypt/live/example.nl/chain.pem;
+    # Alleen aanzetten als het certificaat een OCSP-URI bevat (Let's Encrypt biedt geen OCSP meer)
+    # ssl_stapling on;
+    # ssl_stapling_verify on;
+    # ssl_trusted_certificate /etc/letsencrypt/live/example.nl/chain.pem;
 
     # HSTS
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
@@ -198,10 +202,14 @@ server {
     SSLCertificateKeyFile /etc/letsencrypt/live/example.nl/privkey.pem
 
     SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1
-    SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384
+    SSLCipherSuite ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
     SSLHonorCipherOrder off
+    # X25519MLKEM768 vereist OpenSSL 3.5+; laat die groep weg bij een oudere versie
+    SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1:secp384r1
+    SSLOpenSSLConfCmd SignatureAlgorithms ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA512
 
-    SSLUseStapling on
+    # Alleen aanzetten als het certificaat een OCSP-URI bevat (Let's Encrypt biedt geen OCSP meer)
+    # SSLUseStapling on
 
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
     Header always set X-Frame-Options "DENY"
@@ -212,7 +220,8 @@ server {
     DocumentRoot /var/www/example.nl
 </VirtualHost>
 
-SSLStaplingCache shmcb:/var/run/ocsp(128000)
+# Nodig zodra SSLUseStapling aan staat
+# SSLStaplingCache shmcb:/var/run/ocsp(128000)
 ```
 
 ### 3. DMARC gefaseerd uitrollen

@@ -201,7 +201,7 @@ dig TXT _dmarc.example.nl +short
 
 **Wat test internet.nl:**
 - MX-servers ondersteunen STARTTLS
-- TLS 1.2 of hoger (TLS 1.0/1.1 geeft een phase-out waarschuwing; SSL 2.0/3.0 is een harde fout)
+- TLS 1.2 of hoger (TLS 1.0/1.1 en SSL 2.0/3.0 zijn een harde fout sinds v1.11.0)
 - Geldig certificaat
 - Geen terugval naar onversleuteld verkeer
 

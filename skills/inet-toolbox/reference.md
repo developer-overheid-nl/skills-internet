@@ -88,7 +88,8 @@ ods-signer sign example.nl
 
 Gebruik de [Mozilla SSL Configuration Generator](https://ssl-config.mozilla.org/)
 voor server-specifieke configuratie. Kies "Intermediate" voor de beste balans
-tussen beveiliging en compatibiliteit.
+tussen beveiliging en compatibiliteit. Dat profiel (versie 6.0) staat RSA-sleutels van
+2048 bit toe. Het NCSC noemt die "uit te faseren", neem dus ECDSA of RSA vanaf 3072 bit.
 
 ### Certificate Transparency monitoring
 
