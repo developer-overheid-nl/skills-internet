@@ -143,7 +143,8 @@ server {
     listen 80;
     listen [::]:80;
     server_name example.nl www.example.nl;
-    return 301 https://example.nl$request_uri;
+    # Eerst naar HTTPS op dezelfde host, anders geldt HSTS niet voor www
+    return 301 https://$host$request_uri;
 }
 
 server {
@@ -190,7 +191,9 @@ server {
 <VirtualHost *:80>
     ServerName example.nl
     ServerAlias www.example.nl
-    Redirect permanent / https://example.nl/
+    # Eerst naar HTTPS op dezelfde host, anders geldt HSTS niet voor www (vereist mod_rewrite)
+    RewriteEngine On
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </VirtualHost>
 
 <VirtualHost *:443>
