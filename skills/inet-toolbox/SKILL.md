@@ -234,16 +234,18 @@ server {
 # DNS-record aanmaken:
 # _dmarc.example.nl. IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.nl"
 
-# Wacht 2-4 weken en analyseer de rapporten
+# Analyseer de rapporten minstens een maand, tot alle legitieme mail slaagt
 
-# Fase 2: Quarantine op klein percentage
-# _dmarc.example.nl. IN TXT "v=DMARC1; p=quarantine; pct=10; rua=mailto:dmarc@example.nl"
+# Fase 2: Quarantine
+# _dmarc.example.nl. IN TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.nl"
 
-# Verhoog geleidelijk: pct=25, pct=50, pct=100
+# Controleer de rapporten opnieuw minstens een maand
 
-# Fase 3: Reject
-# _dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.nl; adkim=s; aspf=s"
+# Fase 3: Reject, als alle mail een DKIM-handtekening heeft die past bij het From-domein
+# _dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.nl"
 ```
+
+Zie `/inet-mail` voor wat internet.nl test, de tags en de aandachtspunten bij `reject`.
 
 **Controleren:**
 
@@ -299,20 +301,20 @@ dig TXT selector202602._domainkey.example.nl +short
 
 ```bash
 # Basis SPF-record
-# example.nl. IN TXT "v=spf1 mx -all"
+# example.nl. IN TXT "v=spf1 mx ~all"
 
 # Met specifieke mailprovider
-# example.nl. IN TXT "v=spf1 mx include:_spf.google.com -all"
-# example.nl. IN TXT "v=spf1 mx include:spf.protection.outlook.com -all"
+# example.nl. IN TXT "v=spf1 mx include:_spf.google.com ~all"
+# example.nl. IN TXT "v=spf1 mx include:spf.protection.outlook.com ~all"
 
 # Met eigen mailservers
-# example.nl. IN TXT "v=spf1 mx a:mail.example.nl ip4:192.0.2.0/24 ip6:2001:db8::/32 -all"
+# example.nl. IN TXT "v=spf1 mx a:mail.example.nl ip4:192.0.2.0/24 ip6:2001:db8::/32 ~all"
 ```
 
 **Vuistregels:**
 - Maximaal 10 DNS-lookups (elke `include`, `a`, `mx`, `redirect` telt als 1)
 - Gebruik `ip4`/`ip6` om lookups te besparen
-- Eindig altijd met `-all` (fail) of `~all` (softfail)
+- Eindig met `~all` (softfail) als het domein mail verstuurt, en met `-all` (fail) als dat niet zo is
 - Gebruik `include` voor externe mailproviders
 
 **DNS-lookups tellen:**

@@ -33,7 +33,7 @@ Deze drie standaarden werken samen om e-mailspoofing tegen te gaan:
 
 1. **SPF** - Welke servers mogen mail versturen namens jouw domein?
 2. **DKIM** - Is de e-mail onderweg niet gewijzigd? (digitale handtekening)
-3. **DMARC** - Wat moet de ontvanger doen als SPF of DKIM faalt? (beleid + rapportage)
+3. **DMARC** - Wat moet de ontvanger doen als geen van beide slaagt voor het afzenderdomein? (beleid + rapportage)
 
 ```
 Afzender -> SPF controle (IP-adres) ----+
@@ -58,8 +58,12 @@ namens een domein.
 **DNS-record formaat:**
 
 ```dns
-example.nl. IN TXT "v=spf1 mx a:mail.example.nl ip4:192.0.2.0/24 ip6:2001:db8::/32 include:_spf.google.com -all"
+example.nl. IN TXT "v=spf1 mx a:mail.example.nl ip4:192.0.2.0/24 ip6:2001:db8::/32 include:_spf.google.com ~all"
 ```
+
+Voor domeinen die mail versturen heeft `~all` meestal de voorkeur, volgens zowel internet.nl als
+[NCSC](https://www.ncsc.nl/phishing/bescherm-domeinnamen-tegen-phishing). Bij `-all` kan een ontvanger de mail al weigeren
+voordat DKIM en DMARC zijn beoordeeld, bijvoorbeeld bij doorgestuurde mail. Gebruik `-all` voor domeinen die geen mail versturen.
 
 **Mechanismen:**
 
@@ -77,9 +81,9 @@ example.nl. IN TXT "v=spf1 mx a:mail.example.nl ip4:192.0.2.0/24 ip6:2001:db8::/
 
 | Qualifier | Betekenis | Aanbevolen |
 |-----------|-----------|------------|
-| `+` (default) | Pass | Impliciet; gebruik `-all` als eindregel |
-| `-` | Fail (hard) | Ja, als eindregel (`-all`) |
-| `~` | Softfail | Acceptabel |
+| `+` (default) | Pass | Impliciet bij mechanismen, niet als eindregel |
+| `-` | Fail (hard) | `-all` voor domeinen zonder uitgaande mail |
+| `~` | Softfail | `~all` voor domeinen die mail versturen |
 | `?` | Neutral | Nee |
 
 **Testen:**
@@ -142,35 +146,45 @@ done
 
 ### 3. DMARC (Domain-based Message Authentication, Reporting and Conformance)
 
-**Wat:** Een DNS TXT-record dat aangeeft wat ontvangers moeten doen als SPF en/of
-DKIM niet slagen, en waar rapportages naartoe moeten.
+**Wat:** Een DNS TXT-record dat aangeeft wat ontvangers moeten doen met mail die niet
+door de DMARC-controle komt, en waar rapportages naartoe moeten. Een bericht slaagt als
+SPF of DKIM geldig is én het domein daarvan past bij het domein in de `From:`-header (alignment).
 
-**Wat test internet.nl:**
-- DMARC-record aanwezig op `_dmarc.example.nl`
-- Beleid is `quarantine` of `reject` (niet `none` voor productie)
-- Rapportage-adres geconfigureerd (rua)
+**Status:** DMARC staat op de [pas-toe-of-leg-uit-lijst](https://www.forumstandaardisatie.nl/open-standaarden/dmarc),
+met RFC 7489 als versie. [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989) heeft die in mei 2026
+vervangen. De voorbeelden hieronder zijn geldig onder beide versies.
 
-> **Implementatiepad:** Start met `p=none` om rapportages te verzamelen, schakel
-> daarna over naar `quarantine` en uiteindelijk `reject`. Internet.nl scoort
-> alleen `quarantine` of `reject` als voldoende.
+**Wat test internet.nl** (v1.12.2):
+- Precies één DMARC-record op `_dmarc.example.nl`. Heeft een subdomein geen eigen record, dan telt het record van het hoofddomein
+- Correcte syntax
+- Beleid is `quarantine` of `reject`; `none` is onvoldoende. Voor een subdomein zonder eigen record telt `sp`, als die er staat
+- Met `t=y` (testmodus) geldt het beleid één niveau minder streng: `quarantine` is dan onvoldoende, `reject` nog wel voldoende
+- Adressen in `rua` en `ruf` zijn geldig. Bij een extern adres moet dat domein toestemming geven met een eigen DNS-record
+
+Een `rua`-adres is voor de test niet verplicht, maar zonder rapportages zie je niet welke
+legitieme mail faalt. De waarde van `pct` telt niet mee in de beoordeling.
 
 **DNS-record formaat:**
 
 ```dns
-_dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.nl; ruf=mailto:dmarc-forensic@example.nl; adkim=s; aspf=s; pct=100"
+_dmarc.example.nl. IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.nl"
 ```
+
+Dit is het startrecord. Ga via de gefaseerde uitrol hieronder naar `quarantine` of `reject`.
 
 **Parameters:**
 
 | Tag | Betekenis | Waarden |
 |-----|-----------|---------|
 | `p` | Beleid | `none` / `quarantine` / `reject` |
-| `sp` | Beleid voor subdomeinen | `none` / `quarantine` / `reject` |
-| `rua` | Aggregaat rapportage-adres | `mailto:adres@example.nl` |
-| `ruf` | Forensisch rapportage-adres | `mailto:adres@example.nl` |
-| `adkim` | DKIM alignment | `r` (relaxed) / `s` (strict) |
-| `aspf` | SPF alignment | `r` (relaxed) / `s` (strict) |
-| `pct` | Percentage berichten waarop beleid wordt toegepast | 0-100 |
+| `sp` | Beleid voor subdomeinen (standaard gelijk aan `p`) | `none` / `quarantine` / `reject` |
+| `np` | Beleid voor niet-bestaande subdomeinen (standaard gelijk aan `sp`, anders `p`) | `none` / `quarantine` / `reject` |
+| `rua` | Adres voor geaggregeerde rapporten | `mailto:adres@example.nl` |
+| `ruf` | Adres voor rapporten over losse berichten, zie [privacy](./reference.md#forensische-rapporten-ruf) | `mailto:adres@example.nl` |
+| `adkim` | DKIM alignment | `r` (relaxed, standaard) / `s` (strict) |
+| `aspf` | SPF alignment | `r` (relaxed, standaard) / `s` (strict) |
+| `t` | Testmodus, nieuw in RFC 9989 | `y` / `n` (standaard) |
+| `pct` | Percentage berichten waarop het beleid geldt, vervallen in RFC 9989 | 0-100 |
 
 **Gefaseerde uitrol:**
 
@@ -178,15 +192,20 @@ _dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.
 ; Fase 1: Monitor (alleen rapportage, geen actie)
 _dmarc.example.nl. IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.nl"
 
-; Fase 2: Quarantine op 10% (test impact)
-_dmarc.example.nl. IN TXT "v=DMARC1; p=quarantine; pct=10; rua=mailto:dmarc@example.nl"
+; Fase 2: Quarantine (falende mail is verdacht, meestal naar de spammap)
+_dmarc.example.nl. IN TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.nl"
 
-; Fase 3: Quarantine op 100%
-_dmarc.example.nl. IN TXT "v=DMARC1; p=quarantine; pct=100; rua=mailto:dmarc@example.nl"
-
-; Fase 4: Reject (volledige bescherming)
-_dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.nl; adkim=s; aspf=s"
+; Fase 3: Reject (verzoek om falende mail te weigeren)
+_dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.nl"
 ```
+
+- Ga pas naar fase 2 als de rapporten laten zien dat alle legitieme mail slaagt. Reken op minstens een maand per fase.
+- NCSC beschrijft `pct` als middel om geleidelijk in te voeren. RFC 9989 schrapte de tag, omdat ontvangers waarden tussen 0 en 100 niet nauwkeurig toepasten.
+- Vertrouw daarom niet op `pct` of `t` om de impact te beperken. Ontvangers negeren tags die ze niet kennen en passen het beleid dan op alle falende mail toe. Dat geldt voor `pct` bij RFC 9989 en voor `t` bij RFC 7489.
+- Zorg vóór `reject` dat alle mail een geldige DKIM-handtekening heeft met een `d=`-domein dat past bij het `From:`-domein. Alleen een handtekening van een leverancier met diens eigen domein is niet genoeg. SPF faalt meestal als een bericht wordt doorgestuurd.
+- Mailinglijsten passen berichten vaak aan, waardoor ook DKIM faalt. NCSC beveelt `reject` aan. RFC 9989 (paragraaf 7.4) raadt het af voor domeinen waarvan gebruikers op mailinglijsten kunnen schrijven. Kies je daar toch voor `reject`, meet dan eerst minstens een maand met `none` en even lang met `quarantine`, en informeer gebruikers over de gevolgen. Voor internet.nl is `quarantine` ook voldoende.
+- Het beleid geldt ook voor subdomeinen zonder eigen record. Neem die dus mee in de analyse.
+- Versturen een domein en zijn subdomeinen geen mail, dan kan het direct naar `p=reject`, samen met SPF `v=spf1 -all`.
 
 **Testen:**
 

@@ -240,7 +240,7 @@ Wanneer je tegen de 10 DNS-lookup limiet aanloopt:
 
 ```bash
 # Voorbeeld: te veel includes
-# v=spf1 include:_spf.google.com include:spf.protection.outlook.com include:sendgrid.net include:mailgun.org -all
+# v=spf1 include:_spf.google.com include:spf.protection.outlook.com include:sendgrid.net include:mailgun.org ~all
 # Dit zijn al 4 includes, die elk weer includes hebben
 
 # Oplossing 1: IP-adressen direct opnemen
@@ -249,8 +249,8 @@ dig TXT _spf.google.com +short
 # Vervang include door ip4:/ip6: regels
 
 # Oplossing 2: Subdomeinen gebruiken
-# marketing.example.nl. IN TXT "v=spf1 include:sendgrid.net -all"
-# example.nl. IN TXT "v=spf1 mx include:_spf.google.com -all"
+# marketing.example.nl. IN TXT "v=spf1 include:sendgrid.net ~all"
+# example.nl. IN TXT "v=spf1 mx include:_spf.google.com ~all"
 ```
 
 ### DMARC rapportage met parsedmarc
