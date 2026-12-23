@@ -14,18 +14,29 @@ configuraties, key rotation-procedures en rapportage-analyse.
 smtpd_tls_cert_file = /etc/letsencrypt/live/mx.example.nl/fullchain.pem
 smtpd_tls_key_file = /etc/letsencrypt/live/mx.example.nl/privkey.pem
 smtpd_tls_security_level = may
-smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_ciphers = medium
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_mandatory_protocols = >=TLSv1.2
+smtpd_tls_ciphers = high
+smtpd_tls_mandatory_ciphers = high
 smtpd_tls_loglevel = 1
 
 # TLS voor uitgaande verbindingen (client)
 smtp_tls_security_level = dane
-smtp_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtp_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtp_tls_protocols = >=TLSv1.2
+smtp_tls_mandatory_protocols = >=TLSv1.2
+smtp_tls_ciphers = high
+smtp_tls_mandatory_ciphers = high
 smtp_tls_loglevel = 1
 smtp_dns_support_level = dnssec
+
+# Cipher suites voor TLS 1.2 (NCSC 2026-12, SMTP-profiel)
+tls_high_cipherlist = ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
 ```
+
+De schrijfwijze `>=TLSv1.2` vereist Postfix 3.6+. Deze korte versie beperkt alleen de
+TLS-versies en cipher suites. Handtekeningen met SHA-1 en de groep `ffdhe2048` sluit ze
+niet uit, en post-quantum sleuteluitwisseling is niet gegarandeerd. Gebruik daarvoor de
+volledige configuratie in de reference.md van `/inet-toolbox`.
 
 ### DKIM met OpenDKIM
 
