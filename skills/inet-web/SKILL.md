@@ -95,7 +95,7 @@ Internet.nl volgt nieuwe NCSC-richtlijnen pas na een eigen release, dus de test 
 
 **Wat test internet.nl:**
 - HTTPS bereikbaar en redirect van HTTP naar HTTPS
-- TLS 1.2 of hoger (TLS 1.0/1.1 en SSL 2.0/3.0 zijn een harde fout sinds v1.11.0)
+- TLS 1.2 of hoger (SSL 2.0/3.0 is een harde fout, TLS 1.0/1.1 sinds v1.11.0 ook)
 - Sterke cipher suites (geen RC4, 3DES, NULL, export ciphers)
 - Geldig certificaat (keten, geldigheid, hostnaam)
 - OCSP stapling (getest als niet-scorende melding)
