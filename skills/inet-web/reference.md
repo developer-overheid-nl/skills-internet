@@ -5,37 +5,95 @@ server-specifieke configuraties en bronverwijzingen.
 
 ## TLS protocol-details
 
-### Aanbevolen cipher suites (NCSC)
+### Aanbevolen cipher suites (NCSC 2026-12)
 
-Het NCSC adviseert de volgende cipher suites voor TLS 1.2:
+Volgens bijlage B van de NCSC TLS-richtlijnen 2026-12. TLS 1.2 cipher suites scoren
+hoogstens "voldoende", omdat quantumveilige sleuteluitwisseling alleen voor TLS 1.3
+gestandaardiseerd is.
 
-**Goed (voorkeur):**
-- TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
-- TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
-- TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-- TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-- TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
-- TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-
-**Voldoende:**
-- TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256
-- TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
-
-**Niet toegestaan:**
-- Alles met RC4, 3DES, NULL, EXPORT, DES, MD5
-- TLS_RSA_* cipher suites (geen forward secrecy)
-
-Voor TLS 1.3 zijn alleen deze cipher suites beschikbaar (allemaal goed):
-- TLS_AES_128_GCM_SHA256
+**TLS 1.3, goed:**
 - TLS_AES_256_GCM_SHA384
 - TLS_CHACHA20_POLY1305_SHA256
 
+**TLS 1.3, voldoende:**
+- TLS_AES_128_GCM_SHA256
+- TLS_AES_128_CCM_SHA256
+
+**TLS 1.2, voldoende:**
+- TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+- TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+- TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+- TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+- TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+- TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+- TLS_ECDHE_ECDSA_WITH_AES_256_CCM
+- TLS_ECDHE_ECDSA_WITH_AES_128_CCM
+
+**TLS 1.2, uit te faseren:** suites met DHE_RSA, en ECDHE-suites met CBC, ARIA of CAMELLIA,
+maar alleen als de naam eindigt op SHA256, SHA384 of CCM. TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
+is dus uit te faseren, TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA (SHA-1) is onvoldoende.
+
+**Onvoldoende:**
+- Alles met RC4, 3DES, DES, IDEA, SEED, NULL, EXPORT of MD5
+- Suites met SHA-1 (naam eindigt op `_SHA`)
+- CCM_8-suites (ingekorte authenticatietag), ook in TLS 1.3
+- TLS_RSA_* cipher suites (geen forward secrecy)
+
+Een suite krijgt het niveau van het zwakste onderdeel. Bijlage B noemt alleen de niveaus
+goed, voldoende en uit te faseren; "onvoldoende" volgt uit tabel 2, 6, 10 en 13.
+
+### Sleuteluitwisseling (NCSC 2026-12)
+
+Configureer X25519MLKEM768. ECDHE-MLKEM is de enige sleuteluitwisseling met niveau "goed"
+en beschermt tegen aanvallers die verkeer nu opslaan om het later met een quantumcomputer
+te ontsleutelen. Het werkt alleen met TLS 1.3.
+
+| Niveau | Groepen |
+|--------|---------|
+| Goed | X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024 |
+| Voldoende | x25519, secp256r1, secp384r1, secp521r1, x448, brainpoolP256r1/P384r1/P512r1 |
+| Uit te faseren | ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192 |
+| Onvoldoende | ffdhe2048, secp224r1 en andere curves |
+
+Browsers ondersteunen van de drie hybride groepen alleen X25519MLKEM768. Houd daarnaast
+x25519, secp256r1 en secp384r1 aan voor clients zonder post-quantum.
+
+OpenSSL ondersteunt X25519MLKEM768 vanaf versie 3.5 en zet die groep daar standaard aan.
+De standaardlijst van OpenSSL 3.5 bevat ook ffdhe2048. Stel de groepen daarom expliciet in,
+zoals in de Nginx- en Apache-voorbeelden in SKILL.md.
+
+```bash
+# Post-quantum testen (vereist OpenSSL 3.5+ op de client)
+openssl s_client -connect example.nl:443 -groups X25519MLKEM768 </dev/null 2>/dev/null | \
+  grep 'Negotiated TLS1.3 group'
+```
+
+### Belangrijkste wijzigingen in NCSC 2026-12
+
+Ten opzichte van de richtlijnen 2025-05 (bijlage A van de publicatie):
+
+- **Alleen TLS 1.2** (zonder TLS 1.3) is nu "uit te faseren" in plaats van "voldoende". TLS 1.2 naast TLS 1.3 blijft voldoende.
+- **Post-quantum**: X25519MLKEM768, SecP256r1MLKEM768 en SecP384r1MLKEM1024 zijn inmiddels gestandaardiseerd (RFC 10024) en hebben een eigen sectie. Tabellen geven aan of een algoritme quantumveilig is.
+- **secp224r1** is "onvoldoende" geworden voor ECDSA en ECDHE.
+- **Onvoldoende**: Heartbeat-extensie, Truncated HMAC, ontbreken van Extended Main Secret in TLS 1.2, en ontbreken van Encrypt-Then-MAC bij niet-AEAD algoritmen.
+- **Aanbevolen**: certificate compression (alleen TLS 1.3; in Nginx `ssl_certificate_compression on` vanaf 1.29.1) en GREASE.
+- **Uitzetten**: de Cookie-extensie. ECH en DANE hebben een eigen sectie zonder beveiligingsniveau.
+- **Applicatieprofielen** (hoofdstuk 5) voor publieke webservers, interne webservers en SMTP-mailservers.
+
+Internet.nl implementeert nieuwe NCSC-richtlijnen in een eigen release. Tot die er is,
+test Internet.nl nog volgens 2025-05 (gecontroleerd met v1.12.2, zie hieronder). Een server met
+alleen TLS 1.2 slaagt daar dus nog, terwijl het NCSC dat al "uit te faseren" noemt.
+
 ### Certificaatvereisten
 
-- Minimaal 2048-bit RSA of 256-bit ECDSA
-- SHA-256 of hoger als hash-algoritme
+- Bij voorkeur ECDSA met secp256r1 of secp384r1
+- RSA vanaf 3072 bit is voldoende, 2048 tot en met 3071 bit is uit te faseren, korter is onvoldoende
+- SHA-256 of hoger als hash-algoritme (SHA-224 is uit te faseren, SHA-1 onvoldoende)
 - Geldige keten naar een vertrouwde root CA
 - Hostnaam in Subject Alternative Name (SAN)
+
+De RSA-grens van 3072 bit gold al in 2025-05. Certbot maakt sinds versie 2.0 standaard een
+ECDSA-sleutel; gebruik `--key-type rsa --rsa-key-size 3072` als je toch RSA nodig hebt.
 
 ### Renegotiation en OCSP (NCSC 2025-05)
 
@@ -45,6 +103,13 @@ Met de NCSC TLS-richtlijnen van mei 2025 (geïmplementeerd in Internet.nl v1.11.
 - **Secure renegotiation** (RFC 5746) blijft verplicht.
 - **Extended Master Secret** (RFC 7627) is een aparte test geworden voor TLS 1.2; ontbreken telt als fout. Voor TLS 1.3 niet van toepassing.
 - **OCSP stapling** wordt niet langer als fout gerekend wanneer het certificaat zelf geen OCSP-endpoint bevat (`AIA` zonder OCSP URI). In dat geval is stapling technisch onmogelijk en wordt het als niet-getest gemeld.
+
+### Post-quantum sleuteluitwisseling en DANE op web (v1.12.0)
+
+Internet.nl v1.12.0 voegt twee wijzigingen toe:
+
+- **Post-quantum hybride sleuteluitwisseling**: een nieuwe test controleert of de server ML-KEM hybride groepen uit de NCSC TLS-richtlijnen 2025 ondersteunt. Dit vereist TLS 1.3. De test is informatief en telt niet mee in de score.
+- **DANE op web**: een ongeldig TLSA-record op de webserver telt nu als fout. Geen DANE op web blijft alleen informatief.
 
 Bronnen:
 - [NCSC - TLS Security Guidelines](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS)

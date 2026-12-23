@@ -88,11 +88,14 @@ dig example.nl +trace +dnssec | grep -E '(RRSIG|DS|DNSKEY)'
 server. Internet.nl vereist TLS 1.2 of 1.3 met sterke cipher suites.
 
 **Waarom verplicht:** Beschermt vertrouwelijkheid en integriteit van communicatie.
-Zie ook de [NCSC TLS Security Guidelines (2025-05)](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS).
+Zie ook de [NCSC TLS Security Guidelines (2026-12)](https://www.ncsc.nl/en/transport-layer-security/ICT-beveiligingsrichtlijnen-voor-TLS).
+Alleen TLS 1.2 (zonder TLS 1.3) is daarin "uit te faseren"; TLS 1.2 naast TLS 1.3 is nog voldoende.
+Configureer X25519MLKEM768 voor quantumveilige sleuteluitwisseling en gebruik een ECDSA-certificaat of RSA vanaf 3072 bit.
+Internet.nl volgt nieuwe NCSC-richtlijnen pas na een eigen release, dus de test kan achterlopen op de richtlijn.
 
 **Wat test internet.nl:**
 - HTTPS bereikbaar en redirect van HTTP naar HTTPS
-- TLS 1.2 of hoger (TLS 1.0/1.1 geeft een phase-out waarschuwing; SSL 2.0/3.0 is een harde fout)
+- TLS 1.2 of hoger (SSL 2.0/3.0 is een harde fout, TLS 1.0/1.1 sinds v1.11.0 ook)
 - Sterke cipher suites (geen RC4, 3DES, NULL, export ciphers)
 - Geldig certificaat (keten, geldigheid, hostnaam)
 - OCSP stapling (getest als niet-scorende melding)
@@ -124,15 +127,19 @@ server {
     listen [::]:443 ssl http2;
 
     ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
     ssl_prefer_server_ciphers off;
+    # X25519MLKEM768 vereist OpenSSL 3.5+; laat die groep weg bij een oudere versie
+    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
+    ssl_conf_command SignatureAlgorithms ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA512;
 
     ssl_certificate /etc/letsencrypt/live/example.nl/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.nl/privkey.pem;
 
-    ssl_stapling on;
-    ssl_stapling_verify on;
-    ssl_trusted_certificate /etc/letsencrypt/live/example.nl/chain.pem;
+    # Alleen aanzetten als het certificaat een OCSP-URI bevat (Let's Encrypt biedt geen OCSP meer)
+    # ssl_stapling on;
+    # ssl_stapling_verify on;
+    # ssl_trusted_certificate /etc/letsencrypt/live/example.nl/chain.pem;
 }
 
 # HTTP -> HTTPS redirect
@@ -150,16 +157,21 @@ server {
 <VirtualHost *:443>
     SSLEngine on
     SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1
-    SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384
+    SSLCipherSuite ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
     SSLHonorCipherOrder off
+    # X25519MLKEM768 vereist OpenSSL 3.5+; laat die groep weg bij een oudere versie
+    SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1:secp384r1
+    SSLOpenSSLConfCmd SignatureAlgorithms ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA512
 
     SSLCertificateFile /etc/letsencrypt/live/example.nl/fullchain.pem
     SSLCertificateKeyFile /etc/letsencrypt/live/example.nl/privkey.pem
 
-    SSLUseStapling on
+    # Alleen aanzetten als het certificaat een OCSP-URI bevat (Let's Encrypt biedt geen OCSP meer)
+    # SSLUseStapling on
 </VirtualHost>
 
-SSLStaplingCache shmcb:/var/run/ocsp(128000)
+# Nodig zodra SSLUseStapling aan staat
+# SSLStaplingCache shmcb:/var/run/ocsp(128000)
 
 <VirtualHost *:80>
     Redirect permanent / https://example.nl/
@@ -298,7 +310,7 @@ curl -s "https://stat.ripe.net/data/rpki-validation/data.json?resource=${ip}" | 
 
 | Probleem | Oorzaak | Oplossing |
 |----------|---------|-----------|
-| TLS 1.0/1.1 nog actief | Oude serversoftware of configuratie | Schakel TLS 1.0/1.1 expliciet uit (geeft phase-out waarschuwing bij internet.nl) |
+| TLS 1.0/1.1 nog actief | Oude serversoftware of configuratie | Schakel TLS 1.0/1.1 expliciet uit (harde fout bij internet.nl) |
 | Geen HSTS-header | Header niet geconfigureerd of overschreven | Voeg `Strict-Transport-Security` header toe met `always` directive |
 | CSP blokkeert content | Te strikt beleid | Begin met `Content-Security-Policy-Report-Only` en verfijn |
 | DNSSEC-validatie faalt | DS-record niet bijgewerkt na key rollover | Controleer DS bij registrar, vergelijk met DNSKEY |

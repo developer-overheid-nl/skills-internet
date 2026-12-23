@@ -387,10 +387,21 @@ De v1.11.0 release (NCSC TLS-richtlijnen 2025-05) wijzigt enkele TLS-velden in d
 | `web_tls_clientreneg` / `mail_tls_clientreneg` | Status was boolean, is nu een enum: `not_allowed` (good), `allowed_with_low_limit` (info, < 10 renegotiations), `allowed_with_too_high_limit` (failed) |
 | `web_tls_ocsp` / `mail_tls_ocsp` | Nieuwe status `not_in_cert` (not_tested) wanneer het certificaat geen OCSP-endpoint bevat; stapling is dan technisch onmogelijk en wordt niet als fout gerekend |
 | `web_tls_extended_master_secret` / `mail_tls_extended_master_secret` | Nieuw veld (RFC 7627). Statussen: `supported` (good), `not_supported` (failed), `na_no_tls_1_2` (good, alleen TLS 1.3 onderhandeld), `unknown` (not_tested) |
-| `web_tls_cipher_order` | Status `not_prescribed` en `not_seclevel` zijn vervallen; verkeerde voorkeur of geen voorkeur is nu allebei `bad` |
+| `web_tls_cipher_order` | Status `not_prescribed` en `not_seclevel` zijn vervallen; `bad` (failed) als de server een uit te faseren suite boven een goede of voldoende suite kiest, door een verkeerde of ontbrekende voorkeur |
 | `cert_signature_phase_out` | Nieuw veld in TLS-details, naast bestaande `cert_signature_bad`. Lijst met certificaat-signature-algoritmes op phase-out niveau (warning) |
 
 Een client die `clientreneg` als boolean parseert, breekt op v2.7.0. Pas de parser aan op string-enum.
+
+## TLS-velddetails sinds v1.12.0 (API v2.8.0)
+
+De v1.12.0 release voegt een test voor post-quantum hybride sleuteluitwisseling toe (web en mail). De test telt niet mee in de score.
+
+| Veld | Wijziging |
+|------|-----------|
+| `pq_kex_support` | Nieuw veld in TLS-details. Statussen: `supported` (good), `not_supported` (notice), `na_no_tls_1_3` (not_tested), `unknown` (not_tested) |
+| `pq_kex_supported_groups` | Nieuw veld in TLS-details: lijst met ondersteunde hybride ML-KEM groepen |
+
+Verder telt een ongeldig DANE-record op een webserver (`web_tls_dane_valid`) sinds v1.12.0 als fout. Ontbrekend DANE op web (`web_tls_dane_exist`) blijft informatief.
 
 ## Bronnen
 
@@ -398,3 +409,4 @@ Een client die `clientreneg` als boolean parseert, breekt op v2.7.0. Pas de pars
 - [Internet.nl](https://github.com/internetstandards/Internet.nl) - Testsuite broncode
 - [internet.nl](https://internet.nl) - Website en API-registratie
 - [Internet.nl v1.11.0 release notes](https://github.com/internetstandards/Internet.nl/releases/tag/v1.11.0)
+- [Internet.nl v1.12.0 release notes](https://github.com/internetstandards/Internet.nl/releases/tag/v1.12.0)

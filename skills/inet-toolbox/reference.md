@@ -88,7 +88,8 @@ ods-signer sign example.nl
 
 Gebruik de [Mozilla SSL Configuration Generator](https://ssl-config.mozilla.org/)
 voor server-specifieke configuratie. Kies "Intermediate" voor de beste balans
-tussen beveiliging en compatibiliteit.
+tussen beveiliging en compatibiliteit. Dat profiel (versie 6.0) staat RSA-sleutels van
+2048 bit toe. Het NCSC noemt die "uit te faseren", neem dus ECDSA of RSA vanaf 3072 bit.
 
 ### Certificate Transparency monitoring
 
@@ -139,29 +140,76 @@ smtpd_tls_cert_file = /etc/letsencrypt/live/mx.example.nl/fullchain.pem
 smtpd_tls_key_file = /etc/letsencrypt/live/mx.example.nl/privkey.pem
 smtpd_tls_security_level = may
 smtpd_tls_auth_only = yes
-smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_ciphers = medium
-smtpd_tls_exclude_ciphers = aNULL, eNULL, EXPORT, DES, RC4, MD5, PSK, aECDH, EDH-DSS-DES-CBC3-SHA, EDH-RSA-DES-CBC3-SHA, KRB5-DES, CBC3-SHA
-smtpd_tls_dh1024_param_file = /etc/ssl/private/dhparams.pem
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_mandatory_protocols = >=TLSv1.2
+smtpd_tls_ciphers = high
+smtpd_tls_mandatory_ciphers = high
 smtpd_tls_loglevel = 1
 smtpd_tls_received_header = yes
-smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
-smtpd_tls_session_cache_timeout = 3600s
+# 0 schakelt sessiehervatting uit, zoals het NCSC-profiel voor SMTP voorschrijft
+smtpd_tls_session_cache_timeout = 0
 
 # === Uitgaand (SMTP client) ===
 smtp_tls_security_level = dane
-smtp_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtp_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtp_tls_mandatory_ciphers = medium
+smtp_tls_protocols = >=TLSv1.2
+smtp_tls_mandatory_protocols = >=TLSv1.2
+smtp_tls_ciphers = high
+smtp_tls_mandatory_ciphers = high
 smtp_tls_loglevel = 1
-smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
-smtp_tls_session_cache_timeout = 3600s
 smtp_dns_support_level = dnssec
+# Leeg schakelt sessiehervatting uit; Debian zet hier standaard een cache aan
+smtp_tls_session_cache_database =
 
-# DH-parameters genereren:
-# openssl dhparam -out /etc/ssl/private/dhparams.pem 2048
+# === Inkomend en uitgaand ===
+# Zonder deze lijst accepteert Postfix ook suites die het NCSC onvoldoende noemt
+tls_high_cipherlist = ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
+tls_ssl_options = NO_RENEGOTIATION
+# Groepen en handtekeningen komen uit openssl.cnf (zie hieronder)
+tls_config_file = /etc/postfix/openssl.cnf
+tls_config_name = postfix
+tls_eecdh_auto_curves =
+tls_ffdhe_auto_groups =
 ```
+
+```ini
+# /etc/postfix/openssl.cnf
+postfix = postfix_settings
+
+[postfix_settings]
+ssl_conf = postfix_ssl_settings
+
+[postfix_ssl_settings]
+system_default = baseline_postfix_settings
+
+[baseline_postfix_settings]
+# De * laat Postfix als client eerst alleen X25519 sturen. Sommige mailservers
+# struikelen over de grotere ClientHello die X25519MLKEM768 oplevert.
+Groups = ?X25519MLKEM768 / ?*X25519:?prime256v1:?secp384r1
+SignatureAlgorithms = ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-PSS+SHA384:RSA-PSS+SHA512:RSA+SHA256:RSA+SHA384:RSA+SHA512
+```
+
+Deze configuratie volgt het SMTP-profiel uit de NCSC TLS-richtlijnen 2026-12 en vereist
+Postfix 3.9.2+ met OpenSSL 3.5+. Laat bij een oudere versie (vanaf Postfix 3.6)
+`tls_config_file` en `tls_config_name` weg en zet
+`tls_eecdh_auto_curves = X25519 prime256v1 secp384r1`. Laat die parameter dan niet leeg,
+want daarop kan Postfix weigeren te starten. Post-quantum valt af en Postfix accepteert
+mogelijk nog handtekeningen met SHA-1.
+
+Maak `openssl.cnf` aan voordat je Postfix herlaadt. Kan Postfix het bestand niet laden,
+dan schakelt het TLS uit. Controleer daarna met
+`openssl s_client -connect mx.example.nl:25 -starttls smtp`.
+
+DH-parameters zijn niet nodig, want de lijst bevat geen DHE-suites. DHE is volgens het
+NCSC uit te faseren en `ffdhe2048` is onvoldoende.
+
+De strikte lijst heeft gevolgen voor servers die geen van deze suites ondersteunen:
+
+- **Inkomend:** de verzender kan terugvallen op onversleutelde aflevering, omdat `smtpd_tls_security_level = may` dat toestaat. Publiceer je TLSA-records, dan leveren verzenders die DANE controleren helemaal niet af.
+- **Uitgaand:** heeft de ontvanger TLSA-records, dan is TLS verplicht. De mail blijft in de wachtrij staan en komt uiteindelijk terug als onbestelbaar. Zonder TLSA-records kan Postfix terugvallen op onversleutelde aflevering.
+
+Postfix raadt zelf af om `tls_high_cipherlist` te wijzigen. Bekijk daarom eerst in de
+maillog welke suites je inkomende en uitgaande verkeer gebruikt. De instellingen gelden
+ook voor mailclients op poort 587 en 465, tenzij `master.cf` ze daar overschrijft.
 
 ### DKIM key rotation automatiseren
 
