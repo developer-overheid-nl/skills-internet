@@ -106,7 +106,7 @@ smtpd_recipient_restrictions =
 ### SPF voor Microsoft 365
 
 ```dns
-example.nl. IN TXT "v=spf1 include:spf.protection.outlook.com -all"
+example.nl. IN TXT "v=spf1 include:spf.protection.outlook.com ~all"
 ```
 
 ### DKIM voor Microsoft 365
@@ -125,15 +125,17 @@ selector2._domainkey.example.nl. IN CNAME selector2-example-nl._domainkey.exampl
 ### DMARC voor Microsoft 365
 
 ```dns
-_dmarc.example.nl. IN TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.nl; fo=1"
+_dmarc.example.nl. IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.nl"
 ```
+
+Dit is het startrecord. Zie de gefaseerde uitrol in [SKILL.md](./SKILL.md) voor `quarantine` en `reject`.
 
 ## Google Workspace
 
 ### SPF voor Google Workspace
 
 ```dns
-example.nl. IN TXT "v=spf1 include:_spf.google.com -all"
+example.nl. IN TXT "v=spf1 include:_spf.google.com ~all"
 ```
 
 ### DKIM voor Google Workspace
@@ -227,7 +229,12 @@ gunzip < rapport.xml.gz | xmllint --xpath '//record/row[policy_evaluated/spf="fa
 ### Forensische rapporten (ruf)
 
 Forensische rapporten bevatten individuele e-mailberichten die DMARC-verificatie
-niet doorstaan. Let op: niet alle mailproviders versturen ruf-rapporten.
+niet doorstaan. Niet alle mailproviders versturen ze.
+
+De rapporten kunnen persoonsgegevens en delen van de berichttekst bevatten.
+[NCSC](https://www.ncsc.nl/phishing/bescherm-domeinnamen-tegen-phishing) raadt `ruf` daarom af.
+[Forum Standaardisatie](https://www.forumstandaardisatie.nl/open-standaarden/dmarc) adviseert om
+ze alleen tijdelijk te ontvangen, als een spoofing-actie niet op een andere manier te stoppen is.
 
 ## DANE - TLSA record beheer
 
