@@ -38,6 +38,9 @@ TLS-versies en cipher suites. Handtekeningen met SHA-1 en de groep `ffdhe2048` s
 niet uit, en post-quantum sleuteluitwisseling is niet gegarandeerd. Gebruik daarvoor de
 volledige configuratie in de reference.md van `/inet-toolbox`.
 
+Servers zonder deze suites kunnen terugvallen op onversleutelde aflevering. Bij uitgaande
+mail naar een domein met TLSA-records mislukt de aflevering dan helemaal.
+
 ### DKIM met OpenDKIM
 
 ```conf

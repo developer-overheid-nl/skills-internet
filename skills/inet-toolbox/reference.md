@@ -156,6 +156,8 @@ smtp_tls_ciphers = high
 smtp_tls_mandatory_ciphers = high
 smtp_tls_loglevel = 1
 smtp_dns_support_level = dnssec
+# Leeg schakelt sessiehervatting uit; Debian zet hier standaard een cache aan
+smtp_tls_session_cache_database =
 
 # === Inkomend en uitgaand ===
 # Zonder deze lijst accepteert Postfix ook suites die het NCSC onvoldoende noemt
@@ -186,16 +188,27 @@ SignatureAlgorithms = ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:RSA-PSS+SHA256:RSA-
 ```
 
 Deze configuratie volgt het SMTP-profiel uit de NCSC TLS-richtlijnen 2026-12 en vereist
-Postfix 3.9+ met OpenSSL 3.5+. Laat bij een oudere versie `tls_config_file` en
-`tls_config_name` weg en zet `tls_eecdh_auto_curves = X25519 prime256v1 secp384r1`.
-Post-quantum valt dan af en Postfix accepteert mogelijk nog handtekeningen met SHA-1.
+Postfix 3.9.2+ met OpenSSL 3.5+. Laat bij een oudere versie (vanaf Postfix 3.6)
+`tls_config_file` en `tls_config_name` weg en zet
+`tls_eecdh_auto_curves = X25519 prime256v1 secp384r1`. Laat die parameter dan niet leeg,
+want daarop kan Postfix weigeren te starten. Post-quantum valt af en Postfix accepteert
+mogelijk nog handtekeningen met SHA-1.
+
+Maak `openssl.cnf` aan voordat je Postfix herlaadt. Kan Postfix het bestand niet laden,
+dan schakelt het TLS uit. Controleer daarna met
+`openssl s_client -connect mx.example.nl:25 -starttls smtp`.
 
 DH-parameters zijn niet nodig, want de lijst bevat geen DHE-suites. DHE is volgens het
 NCSC uit te faseren en `ffdhe2048` is onvoldoende.
 
-Een verzendende server zonder ondersteuning voor deze suites kan terugvallen op
-onversleutelde aflevering, omdat `smtpd_tls_security_level = may` dat toestaat. Bekijk
-daarom eerst in de maillog welke suites je huidige verkeer gebruikt.
+De strikte lijst heeft gevolgen voor servers die geen van deze suites ondersteunen:
+
+- **Inkomend:** de verzender kan terugvallen op onversleutelde aflevering, omdat `smtpd_tls_security_level = may` dat toestaat. Publiceer je TLSA-records, dan leveren verzenders die DANE controleren helemaal niet af.
+- **Uitgaand:** heeft de ontvanger TLSA-records, dan is TLS verplicht. De mail blijft in de wachtrij staan en komt uiteindelijk terug als onbestelbaar. Zonder TLSA-records kan Postfix terugvallen op onversleutelde aflevering.
+
+Postfix raadt zelf af om `tls_high_cipherlist` te wijzigen. Bekijk daarom eerst in de
+maillog welke suites je inkomende en uitgaande verkeer gebruikt. De instellingen gelden
+ook voor mailclients op poort 587 en 465, tenzij `master.cf` ze daar overschrijft.
 
 ### DKIM key rotation automatiseren
 
